@@ -10,6 +10,7 @@ import 'package:mitic/models/hospital_model.dart';
 import 'package:mitic/models/online_game_state.dart';
 import 'package:mitic/models/online_room.dart';
 import 'package:mitic/models/torre_model.dart';
+import 'package:mitic/services/game_audio_service.dart';
 import 'package:mitic/services/mitic2_data_service.dart';
 import 'package:mitic/services/online_rooms_service.dart';
 import 'package:mitic/services/translationService.dart';
@@ -756,6 +757,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     required int firstDie,
     required int secondDie,
   }) async {
+    unawaited(GameAudioService.playDiceRoll());
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -1997,151 +1999,194 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final upgrade = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder:
-          (dialogContext) => Dialog(
-            backgroundColor: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 400),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Colors.brown[800]!, Colors.brown[900]!],
+      builder: (dialogContext) {
+        Widget buildUpgradeOption({
+          required String icon,
+          required String title,
+          required Color color,
+          required String value,
+        }) => GestureDetector(
+          onTap: () => Navigator.pop(dialogContext, value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  color.withValues(alpha: 0.3),
+                  color.withValues(alpha: 0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: color, width: 1),
+            ),
+            child: Column(
+              children: [
+                Text(icon, style: const TextStyle(fontSize: 24)),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _gold, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('🌾', style: TextStyle(fontSize: 26)),
-                      const SizedBox(width: 8),
-                      Text(
-                        _text('modal_cultivo', 'CULTIVO', 'CROP'),
-                        style: const TextStyle(
-                          color: _gold,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Container(
-                        width: 72,
-                        height: 72,
-                        decoration: BoxDecoration(
-                          color: Colors.brown[300],
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _gold.withValues(alpha: 0.7),
-                          ),
-                          image: DecorationImage(
-                            image: AssetImage(imagePath),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _buildCropStatRow(
-                              '🌾 ${_text('puntos_turno', 'Puntos/turno:', 'Points/turn:')}',
-                              piece.primaryStat,
-                              Colors.greenAccent,
-                            ),
-                            const SizedBox(height: 8),
-                            _buildCropStatRow(
-                              '🌱 ${_text('vida', 'Vida:', 'Health:')}',
-                              piece.health,
-                              Colors.redAccent,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _gold.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.bolt_rounded, color: _gold, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
-                          '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropActionButton(
-                          dialogContext: dialogContext,
-                          title: _text(
-                            'mejorar_produccion',
-                            'MEJORAR PRODUCCIÓN',
-                            'UPGRADE PRODUCTION',
-                          ),
-                          icon: Icons.grass_rounded,
-                          color: const Color(0xFF4CAF50),
-                          value: 'production',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropActionButton(
-                          dialogContext: dialogContext,
-                          title: _text('reconstruir', 'RECONSTRUIR', 'REBUILD'),
-                          icon: Icons.construction_rounded,
-                          color: const Color(0xFF4FC3F7),
-                          value: 'health',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                    ),
-                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
+        );
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: 320,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.brown[800]!, Colors.brown[900]!],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.amber, width: 3),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('🌾', style: TextStyle(fontSize: 28)),
+                    const SizedBox(width: 8),
+                    Text(
+                      _text('modal_cultivo', 'CULTIVO', 'CROP'),
+                      style: const TextStyle(
+                        color: Colors.amber,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.brown[300],
+                        borderRadius: BorderRadius.circular(8),
+                        image: DecorationImage(
+                          image: AssetImage(imagePath),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '🌾 ${_text('puntos_turno', 'Puntos/turno:', 'Points/turn:')}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                '${piece.primaryStat}',
+                                style: const TextStyle(
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '🌱 ${_text('vida', 'Vida:', 'Health:')}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                '${piece.health}',
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.amber[800]?.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.flash_on, color: Colors.amber, size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: buildUpgradeOption(
+                        icon: '🌾',
+                        title: _text(
+                          'mejorar_produccion',
+                          'MEJORAR PRODUCCIÓN',
+                          'UPGRADE PRODUCTION',
+                        ),
+                        color: Colors.green,
+                        value: 'production',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: buildUpgradeOption(
+                        icon: '🌱',
+                        title: _text('reconstruir', 'RECONSTRUIR', 'REBUILD'),
+                        color: Colors.blue,
+                        value: 'health',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(
+                    _text('cancelar', 'CANCELAR', 'CANCEL'),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (upgrade == null || !mounted || _leaving) return;
 
@@ -2149,17 +2194,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         upgrade == 'production' ? piece.primaryStat : piece.health;
     final isProduction = upgrade == 'production';
     final pointsToSpend = await _showUpgradePointsDialog(
-      title: _text(
-        isProduction ? 'mejorar_produccion' : 'reconstruir',
-        isProduction ? 'MEJORAR PRODUCCIÓN' : 'RECONSTRUIR',
-        isProduction ? 'UPGRADE PRODUCTION' : 'REBUILD',
-      ),
+      title:
+          isProduction
+              ? '🌾 ${_text('mejorar_produccion', 'MEJORAR PRODUCCIÓN', 'UPGRADE PRODUCTION')}'
+              : '🌱 ${_text('reconstruir', 'RECONSTRUIR', 'REBUILD')}',
       icon: isProduction ? '🌾' : '🌱',
       currentValue: currentValue,
       pointsAvailable: pointsAvailable,
       accentColor:
           isProduction ? const Color(0xFF81C784) : const Color(0xFF4FC3F7),
       confirmLabel: _text('mejorar', 'MEJORAR', 'UPGRADE'),
+      useOfflineStyle: true,
     );
     if (pointsToSpend == null || !mounted || _leaving) return;
     if (_pieceUpgradeInProgress) return;
@@ -2223,154 +2268,142 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final upgrade = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder:
-          (dialogContext) => Dialog(
-            backgroundColor: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 380),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Colors.brown[800]!, Colors.brown[900]!],
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _gold, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('👨', style: TextStyle(fontSize: 25)),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '🔨',
-                          piece.primaryStat,
-                          Colors.orangeAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '❤️ ${_text('vida', 'Vida:', 'Health:')}',
-                          piece.health,
-                          Colors.greenAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (pointsAvailable > 0) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _gold.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: _gold.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.bolt_rounded,
-                            color: _gold,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildCropActionButton(
-                            dialogContext: dialogContext,
-                            title: _text(
-                              'mejorar_reconstruccion',
-                              'MEJORAR RECONSTRUCCIÓN',
-                              'UPGRADE RECONSTRUCTION',
-                            ),
-                            icon: Icons.handyman_rounded,
-                            color: Colors.orangeAccent,
-                            value: 'reconstruction',
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildCropActionButton(
-                            dialogContext: dialogContext,
-                            title: _text('curar', 'CURAR', 'HEAL'),
-                            icon: Icons.favorite_rounded,
-                            color: Colors.lightGreenAccent,
-                            value: 'health',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (player.availableVillagerMoveCoordinates().isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: _buildCropActionButton(
-                        dialogContext: dialogContext,
-                        title: _text('mover', 'MOVER', 'MOVE'),
-                        icon: Icons.open_with_rounded,
-                        color: const Color(0xFF64B5F6),
-                        value: 'move',
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                    ),
-                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
-                  ),
-                ],
-              ),
+      builder: (dialogContext) {
+        Widget buildVillagerActionButton({
+          required String icon,
+          required String title,
+          required Color color,
+          required String value,
+        }) => ElevatedButton(
+          onPressed: () => Navigator.pop(dialogContext, value),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: color.withValues(alpha: 0.2),
+            foregroundColor: color,
+            minimumSize: const Size(double.infinity, 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: color, width: 1),
             ),
           ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(icon, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        );
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: Container(
+            width: 300,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.brown[800]!, Colors.brown[900]!],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.amber, width: 2),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('👨', style: TextStyle(fontSize: 24)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildVillagerStat('🔨', piece.primaryStat),
+                    _buildVillagerStat('❤️', piece.health),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (pointsAvailable > 0) ...[
+                  buildVillagerActionButton(
+                    icon: '🔨',
+                    title: _text(
+                      'mejorar_reconstruccion',
+                      'MEJORAR RECONSTRUCCIÓN',
+                      'UPGRADE RECONSTRUCTION',
+                    ),
+                    color: Colors.orange,
+                    value: 'reconstruction',
+                  ),
+                  const SizedBox(height: 8),
+                  buildVillagerActionButton(
+                    icon: '❤️',
+                    title: _text('curar', 'CURAR', 'HEAL'),
+                    color: Colors.green,
+                    value: 'health',
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (player.availableVillagerMoveCoordinates().isNotEmpty)
+                  buildVillagerActionButton(
+                    icon: '🚶',
+                    title: _text('mover', 'MOVER', 'MOVE'),
+                    color: Colors.blue,
+                    value: 'move',
+                  ),
+                const SizedBox(height: 8),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.grey.withValues(alpha: 0.2),
+                    foregroundColor: Colors.grey,
+                    minimumSize: const Size(double.infinity, 40),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: const BorderSide(color: Colors.grey, width: 1),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('❌', style: TextStyle(fontSize: 16)),
+                      const SizedBox(width: 8),
+                      Text(
+                        _text('cancelar', 'CANCELAR', 'CANCEL'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (upgrade == null || !mounted || _leaving) return;
     if (upgrade == 'move') {
@@ -2380,17 +2413,17 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
 
     final isReconstruction = upgrade == 'reconstruction';
     final pointsToSpend = await _showUpgradePointsDialog(
-      title: _text(
-        isReconstruction ? 'mejorar_reconstruccion' : 'curar',
-        isReconstruction ? 'MEJORAR RECONSTRUCCIÓN' : 'CURAR ALDEANO',
-        isReconstruction ? 'UPGRADE RECONSTRUCTION' : 'HEAL VILLAGER',
-      ),
+      title:
+          isReconstruction
+              ? '🔨 ${_text('mejorar_reconstruccion', 'MEJORAR RECONSTRUCCIÓN', 'UPGRADE RECONSTRUCTION')}'
+              : '❤️ ${_text('curar', 'CURAR', 'HEAL')} ALDEANO',
       icon: isReconstruction ? '🔨' : '❤️',
       currentValue: isReconstruction ? piece.primaryStat : piece.health,
       pointsAvailable: pointsAvailable,
       accentColor:
           isReconstruction ? Colors.orangeAccent : Colors.lightGreenAccent,
       confirmLabel: _text('mejorar', 'MEJORAR', 'UPGRADE'),
+      useOfflineStyle: true,
     );
     if (pointsToSpend == null || !mounted || _leaving) return;
     if (_pieceUpgradeInProgress) return;
@@ -2554,171 +2587,132 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final action = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder:
-          (dialogContext) => Dialog(
-            backgroundColor: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 380),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Colors.brown[800]!, Colors.brown[900]!],
-                ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _gold, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('⚔️', style: TextStyle(fontSize: 25)),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          option.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '⚔️',
-                          piece.primaryStat,
-                          Colors.redAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '❤️ ${_text('vida', 'Vida:', 'Health:')}',
-                          piece.health,
-                          Colors.greenAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (canAttack) ...[
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: _buildCropActionButton(
-                        dialogContext: dialogContext,
-                        title: _text('atacar', 'ATACAR', 'ATTACK'),
-                        icon: Icons.sports_martial_arts_rounded,
-                        color: Colors.redAccent,
-                        value: 'attack',
-                      ),
-                    ),
-                  ],
-                  if (canMove) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: _buildCropActionButton(
-                        dialogContext: dialogContext,
-                        title: _text('mover', 'MOVER', 'MOVE'),
-                        icon: Icons.open_with_rounded,
-                        color: const Color(0xFF64B5F6),
-                        value: 'move',
-                      ),
-                    ),
-                  ],
-                  if (pointsAvailable > 0) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 10,
-                        horizontal: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _gold.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: _gold.withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.bolt_rounded,
-                            color: _gold,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildCropActionButton(
-                            dialogContext: dialogContext,
-                            title: _text(
-                              'mejorar_ataque_full',
-                              'MEJORAR ATAQUE',
-                              'UPGRADE ATTACK',
-                            ),
-                            icon: Icons.gps_fixed_rounded,
-                            color: Colors.orangeAccent,
-                            value: 'upgrade_attack',
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildCropActionButton(
-                            dialogContext: dialogContext,
-                            title: _text(
-                              'mejorar_salud',
-                              'MEJORAR SALUD',
-                              'UPGRADE HEALTH',
-                            ),
-                            icon: Icons.favorite_rounded,
-                            color: Colors.lightGreenAccent,
-                            value: 'upgrade_health',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                    ),
-                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
-                  ),
-                ],
-              ),
+      builder: (dialogContext) {
+        Widget buildWarriorActionButton({
+          required String icon,
+          required String title,
+          required Color color,
+          required VoidCallback onPressed,
+        }) => ElevatedButton(
+          onPressed: onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: color.withValues(alpha: 0.2),
+            foregroundColor: color,
+            minimumSize: const Size(double.infinity, 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: BorderSide(color: color, width: 1),
             ),
           ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(icon, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        );
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: Container(
+            width: 280,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.brown[800]!, Colors.brown[900]!],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.amber, width: 2),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('⚔️', style: TextStyle(fontSize: 24)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        option.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildVillagerStat('⚔️', piece.primaryStat),
+                    _buildVillagerStat('❤️', piece.health),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (canAttack)
+                  buildWarriorActionButton(
+                    icon: '⚔️',
+                    title: _text('atacar', 'ATACAR', 'ATTACK'),
+                    color: Colors.red,
+                    onPressed: () => Navigator.pop(dialogContext, 'attack'),
+                  ),
+                if (canAttack || pointsAvailable > 0) const SizedBox(height: 8),
+                if (pointsAvailable > 0) ...[
+                  buildWarriorActionButton(
+                    icon: '💪',
+                    title: _text(
+                      'mejorar_ataque',
+                      'MEJORAR ATAQUE',
+                      'UPGRADE ATTACK',
+                    ),
+                    color: Colors.orange,
+                    onPressed:
+                        () => Navigator.pop(dialogContext, 'upgrade_attack'),
+                  ),
+                  const SizedBox(height: 8),
+                  buildWarriorActionButton(
+                    icon: '❤️',
+                    title: _text('curar', 'CURAR', 'HEAL'),
+                    color: Colors.green,
+                    onPressed:
+                        () => Navigator.pop(dialogContext, 'upgrade_health'),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                if (canMove)
+                  buildWarriorActionButton(
+                    icon: '🚶',
+                    title: _text('mover', 'MOVER', 'MOVE'),
+                    color: Colors.blue,
+                    onPressed: () => Navigator.pop(dialogContext, 'move'),
+                  ),
+                const SizedBox(height: 8),
+                buildWarriorActionButton(
+                  icon: '❌',
+                  title: _text('cancelar', 'CANCELAR', 'CANCEL'),
+                  color: Colors.grey,
+                  onPressed: () => Navigator.pop(dialogContext),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (action == null || !mounted || _leaving) return;
     if (action == 'move') {
@@ -2757,16 +2751,16 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
 
     final isAttack = upgrade == 'attack';
     final pointsToSpend = await _showUpgradePointsDialog(
-      title: _text(
-        isAttack ? 'mejorar_ataque_full' : 'mejorar_salud',
-        isAttack ? 'MEJORAR ATAQUE' : 'MEJORAR SALUD',
-        isAttack ? 'UPGRADE ATTACK' : 'UPGRADE HEALTH',
-      ),
+      title:
+          isAttack
+              ? '💪 ${_text('mejorar_ataque', 'MEJORAR ATAQUE', 'UPGRADE ATTACK')}'
+              : '❤️ ${_text('curar', 'CURAR', 'HEAL')}',
       icon: isAttack ? '⚔️' : '❤️',
       currentValue: isAttack ? piece.primaryStat : piece.health,
       pointsAvailable: player.accumulatedPoints,
       accentColor: isAttack ? Colors.orangeAccent : Colors.lightGreenAccent,
       confirmLabel: _text('mejorar', 'MEJORAR', 'UPGRADE'),
+      useOfflineStyle: true,
     );
     if (pointsToSpend == null || !mounted || _leaving) return;
     if (_pieceUpgradeInProgress) return;
@@ -2968,154 +2962,213 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       return;
     }
 
-    final name = data.optionForPiece(piece, _translations).name;
+    final imagePath = data.optionForPiece(piece, _translations).imagePath;
     final upgrade = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder:
-          (dialogContext) => Dialog(
-            backgroundColor: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 380),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Colors.brown[800]!, Colors.brown[900]!],
+      builder: (dialogContext) {
+        Widget buildUpgradeOption({
+          required String icon,
+          required String title,
+          required Color color,
+          required String value,
+        }) => GestureDetector(
+          onTap: () => Navigator.pop(dialogContext, value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  color.withValues(alpha: 0.3),
+                  color.withValues(alpha: 0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: color, width: 1),
+            ),
+            child: Column(
+              children: [
+                Text(icon, style: const TextStyle(fontSize: 24)),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _gold, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('🏥', style: TextStyle(fontSize: 25)),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '💊 ${_text('curacion', 'Curación:', 'Healing:')}',
-                          piece.primaryStat,
-                          Colors.greenAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '🏥 ${_text('vida', 'Vida:', 'Health:')}',
-                          piece.health,
-                          Colors.redAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _gold.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.bolt_rounded, color: _gold, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
-                          '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropActionButton(
-                          dialogContext: dialogContext,
-                          title: _text(
-                            'mejorar_curacion',
-                            'MEJORAR CURACIÓN',
-                            'UPGRADE HEALING',
-                          ),
-                          icon: Icons.healing_rounded,
-                          color: Colors.greenAccent,
-                          value: 'healing',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropActionButton(
-                          dialogContext: dialogContext,
-                          title: _text('reconstruir', 'RECONSTRUIR', 'REBUILD'),
-                          icon: Icons.construction_rounded,
-                          color: const Color(0xFF4FC3F7),
-                          value: 'health',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                    ),
-                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
+        );
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: 320,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.brown[800]!, Colors.brown[900]!],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.amber, width: 3),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('🏥', style: TextStyle(fontSize: 28)),
+                    const SizedBox(width: 8),
+                    Text(
+                      _text('modal_hospital', 'HOSPITAL', 'HOSPITAL'),
+                      style: const TextStyle(
+                        color: Colors.amber,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.brown[300],
+                        borderRadius: BorderRadius.circular(8),
+                        image: DecorationImage(
+                          image: AssetImage(imagePath),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '💊 ${_text('curacion', 'Curación:', 'Healing:')}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                '${piece.primaryStat}',
+                                style: const TextStyle(
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '🏥 ${_text('vida', 'Vida:', 'Health:')}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                '${piece.health}',
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.amber[800]?.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.flash_on, color: Colors.amber, size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: buildUpgradeOption(
+                        icon: '💊',
+                        title: _text(
+                          'mejorar_curacion',
+                          'MEJORAR CURACIÓN',
+                          'UPGRADE HEALING',
+                        ),
+                        color: Colors.green,
+                        value: 'healing',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: buildUpgradeOption(
+                        icon: '🏥',
+                        title: _text('reconstruir', 'RECONSTRUIR', 'REBUILD'),
+                        color: Colors.blue,
+                        value: 'health',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(
+                    _text('cancelar', 'CANCELAR', 'CANCEL'),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (upgrade == null || !mounted || _leaving) return;
 
     final isHealing = upgrade == 'healing';
     final pointsToSpend = await _showUpgradePointsDialog(
-      title: _text(
-        isHealing ? 'mejorar_curacion' : 'reconstruir',
-        isHealing ? 'MEJORAR CURACIÓN' : 'RECONSTRUIR',
-        isHealing ? 'UPGRADE HEALING' : 'REBUILD',
-      ),
+      title:
+          isHealing
+              ? '💊 ${_text('mejorar_curacion', 'MEJORAR CURACIÓN', 'UPGRADE HEALING')}'
+              : '🏥 ${_text('reconstruir', 'RECONSTRUIR', 'REBUILD')}',
       icon: isHealing ? '💊' : '🏥',
       currentValue: isHealing ? piece.primaryStat : piece.health,
       pointsAvailable: pointsAvailable,
       accentColor: isHealing ? Colors.greenAccent : const Color(0xFF4FC3F7),
       confirmLabel: _text('mejorar', 'MEJORAR', 'UPGRADE'),
+      useOfflineStyle: true,
     );
     if (pointsToSpend == null || !mounted || _leaving) return;
     if (_pieceUpgradeInProgress) return;
@@ -3174,154 +3227,213 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       return;
     }
 
-    final name = data.optionForPiece(piece, _translations).name;
+    final imagePath = data.optionForPiece(piece, _translations).imagePath;
     final upgrade = await showDialog<String>(
       context: context,
       barrierDismissible: true,
-      builder:
-          (dialogContext) => Dialog(
-            backgroundColor: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 380),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Colors.brown[800]!, Colors.brown[900]!],
+      builder: (dialogContext) {
+        Widget buildUpgradeOption({
+          required String icon,
+          required String title,
+          required Color color,
+          required String value,
+        }) => GestureDetector(
+          onTap: () => Navigator.pop(dialogContext, value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  color.withValues(alpha: 0.3),
+                  color.withValues(alpha: 0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: color, width: 1),
+            ),
+            child: Column(
+              children: [
+                Text(icon, style: const TextStyle(fontSize: 24)),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _gold, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.5),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('🗼', style: TextStyle(fontSize: 25)),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          name,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '🏹 ${_text('ataque', 'Ataque:', 'Attack:')}',
-                          piece.primaryStat,
-                          Colors.orangeAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropStatRow(
-                          '🏰 ${_text('vida', 'Vida:', 'Health:')}',
-                          piece.health,
-                          Colors.redAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _gold.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _gold.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.bolt_rounded, color: _gold, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
-                          '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildCropActionButton(
-                          dialogContext: dialogContext,
-                          title: _text(
-                            'mejorar_ataque_full',
-                            'MEJORAR ATAQUE',
-                            'UPGRADE ATTACK',
-                          ),
-                          icon: Icons.gps_fixed_rounded,
-                          color: Colors.orangeAccent,
-                          value: 'attack',
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildCropActionButton(
-                          dialogContext: dialogContext,
-                          title: _text('reconstruir', 'RECONSTRUIR', 'REBUILD'),
-                          icon: Icons.construction_rounded,
-                          color: const Color(0xFF4FC3F7),
-                          value: 'health',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white70,
-                    ),
-                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
+        );
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            width: 320,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Colors.brown[800]!, Colors.brown[900]!],
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.amber, width: 3),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('🗼', style: TextStyle(fontSize: 28)),
+                    const SizedBox(width: 8),
+                    Text(
+                      _text('modal_torre', 'TORRE', 'TOWER'),
+                      style: const TextStyle(
+                        color: Colors.amber,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.brown[300],
+                        borderRadius: BorderRadius.circular(8),
+                        image: DecorationImage(
+                          image: AssetImage(imagePath),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '🏹 ${_text('ataque', 'Ataque:', 'Attack:')}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                '${piece.primaryStat}',
+                                style: const TextStyle(
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '🏰 ${_text('vida', 'Vida:', 'Health:')}',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                '${piece.health}',
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.amber[800]?.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.flash_on, color: Colors.amber, size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$pointsAvailable ${_text('puntos_disponibles', 'puntos disponibles', 'available points')}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: buildUpgradeOption(
+                        icon: '🏹',
+                        title: _text(
+                          'mejorar_ataque_full',
+                          'MEJORAR ATAQUE',
+                          'UPGRADE ATTACK',
+                        ),
+                        color: Colors.orange,
+                        value: 'attack',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: buildUpgradeOption(
+                        icon: '🏰',
+                        title: _text('reconstruir', 'RECONSTRUIR', 'REBUILD'),
+                        color: Colors.blue,
+                        value: 'health',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(
+                    _text('cancelar', 'CANCELAR', 'CANCEL'),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
     if (upgrade == null || !mounted || _leaving) return;
 
     final isAttack = upgrade == 'attack';
     final pointsToSpend = await _showUpgradePointsDialog(
-      title: _text(
-        isAttack ? 'mejorar_ataque_full' : 'reconstruir',
-        isAttack ? 'MEJORAR ATAQUE' : 'RECONSTRUIR',
-        isAttack ? 'UPGRADE ATTACK' : 'REBUILD',
-      ),
+      title:
+          isAttack
+              ? '🏹 ${_text('mejorar_ataque_full', 'MEJORAR ATAQUE', 'UPGRADE ATTACK')}'
+              : '🏰 ${_text('reconstruir', 'RECONSTRUIR', 'REBUILD')}',
       icon: isAttack ? '🏹' : '🏰',
       currentValue: isAttack ? piece.primaryStat : piece.health,
       pointsAvailable: pointsAvailable,
       accentColor: isAttack ? Colors.orangeAccent : const Color(0xFF4FC3F7),
       confirmLabel: _text('mejorar', 'MEJORAR', 'UPGRADE'),
+      useOfflineStyle: true,
     );
     if (pointsToSpend == null || !mounted || _leaving) return;
     if (_pieceUpgradeInProgress) return;
@@ -3362,47 +3474,25 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     }
   }
 
-  Widget _buildCropStatRow(String label, int value, Color color) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Flexible(
-        child: Text(
-          label,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Colors.white70, fontSize: 13),
-        ),
-      ),
-      const SizedBox(width: 8),
-      Text(
-        '$value',
-        style: TextStyle(color: color, fontWeight: FontWeight.bold),
-      ),
-    ],
-  );
-
-  Widget _buildCropActionButton({
-    required BuildContext dialogContext,
-    required String title,
-    required IconData icon,
-    required Color color,
-    required String value,
-  }) => ElevatedButton(
-    onPressed: () => Navigator.pop(dialogContext, value),
-    style: ElevatedButton.styleFrom(
-      backgroundColor: color.withValues(alpha: 0.18),
-      foregroundColor: color,
-      minimumSize: const Size(0, 60),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      side: BorderSide(color: color.withValues(alpha: 0.8)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+  Widget _buildVillagerStat(String icon, int value) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: Colors.brown[700]?.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(12),
     ),
-    child: Column(
+    child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 20),
-        const SizedBox(height: 4),
-        Text(title, textAlign: TextAlign.center, maxLines: 2),
+        Text(icon, style: const TextStyle(fontSize: 14)),
+        const SizedBox(width: 4),
+        Text(
+          '$value',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+          ),
+        ),
       ],
     ),
   );
@@ -3414,127 +3504,158 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     required int pointsAvailable,
     required Color accentColor,
     required String confirmLabel,
+    bool useOfflineStyle = false,
   }) => showDialog<int>(
     context: context,
     barrierDismissible: true,
     builder: (dialogContext) {
       var selectedPoints = 1.0;
       return StatefulBuilder(
-        builder:
-            (context, setStateDialog) => Dialog(
-              backgroundColor: Colors.transparent,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 380),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.brown[900],
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: _gold, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
+        builder: (context, setStateDialog) {
+          final slider = Slider(
+            value: selectedPoints,
+            min: 1,
+            max: pointsAvailable.toDouble(),
+            divisions: pointsAvailable > 1 ? pointsAvailable - 1 : null,
+            activeColor: useOfflineStyle ? Colors.orange : null,
+            onChanged:
+                pointsAvailable > 1
+                    ? (value) => setStateDialog(() => selectedPoints = value)
+                    : null,
+          );
+          final cancelButton =
+              useOfflineStyle
+                  ? ElevatedButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
+                  )
+                  : OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white70,
+                      side: BorderSide(color: _gold.withValues(alpha: 0.6)),
+                      minimumSize: const Size(0, 46),
                     ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$icon $title',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: accentColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      '${_text('valor_actual', 'Valor actual:', 'Current value:')} $currentValue',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '⚡ $pointsAvailable ${_text('disponibles', 'disponibles', 'available')}',
-                      style: const TextStyle(
-                        color: _gold,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        activeTrackColor: accentColor,
-                        inactiveTrackColor: Colors.white24,
-                        thumbColor: accentColor,
-                        overlayColor: accentColor.withValues(alpha: 0.18),
-                      ),
-                      child: Slider(
-                        value: selectedPoints,
-                        min: 1,
-                        max: pointsAvailable.toDouble(),
-                        divisions:
-                            pointsAvailable > 1 ? pointsAvailable - 1 : null,
-                        onChanged:
-                            pointsAvailable > 1
-                                ? (value) =>
-                                    setStateDialog(() => selectedPoints = value)
-                                : null,
-                      ),
-                    ),
-                    Text(
-                      '+${selectedPoints.round()} ⚡',
-                      style: TextStyle(
-                        color: accentColor,
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white70,
-                              side: BorderSide(
-                                color: _gold.withValues(alpha: 0.6),
-                              ),
-                              minimumSize: const Size(0, 46),
-                            ),
-                            child: Text(
-                              _text('cancelar', 'CANCELAR', 'CANCEL'),
-                            ),
-                          ),
+                    child: Text(_text('cancelar', 'CANCELAR', 'CANCEL')),
+                  );
+          final confirmButton =
+              useOfflineStyle
+                  ? ElevatedButton(
+                    onPressed:
+                        () => Navigator.pop(
+                          dialogContext,
+                          selectedPoints.round(),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed:
-                                () => Navigator.pop(
-                                  dialogContext,
-                                  selectedPoints.round(),
-                                ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: accentColor,
-                              foregroundColor: Colors.brown[900],
-                              minimumSize: const Size(0, 46),
-                              textStyle: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            child: Text(confirmLabel),
-                          ),
-                        ),
-                      ],
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
                     ),
-                  ],
-                ),
+                    child: Text(confirmLabel),
+                  )
+                  : ElevatedButton(
+                    onPressed:
+                        () => Navigator.pop(
+                          dialogContext,
+                          selectedPoints.round(),
+                        ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accentColor,
+                      foregroundColor: Colors.brown[900],
+                      minimumSize: const Size(0, 46),
+                      textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    child: Text(confirmLabel),
+                  );
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            elevation: useOfflineStyle ? 0 : null,
+            child: Container(
+              width: useOfflineStyle ? 280 : null,
+              constraints:
+                  useOfflineStyle ? null : const BoxConstraints(maxWidth: 380),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: useOfflineStyle ? Colors.brown[800] : Colors.brown[900],
+                borderRadius: BorderRadius.circular(useOfflineStyle ? 20 : 22),
+                border: Border.all(color: _gold, width: 2),
+                boxShadow:
+                    useOfflineStyle
+                        ? null
+                        : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$icon $title',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: useOfflineStyle ? Colors.amber : accentColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '${_text('valor_actual', 'Valor actual:', 'Current value:')} $currentValue',
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '⚡ $pointsAvailable ${_text('disponibles', 'disponibles', 'available')}',
+                    style: TextStyle(
+                      color: useOfflineStyle ? Colors.amber : _gold,
+                      fontWeight: useOfflineStyle ? null : FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  useOfflineStyle
+                      ? slider
+                      : SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          activeTrackColor: accentColor,
+                          inactiveTrackColor: Colors.white24,
+                          thumbColor: accentColor,
+                          overlayColor: accentColor.withValues(alpha: 0.18),
+                        ),
+                        child: slider,
+                      ),
+                  Text(
+                    useOfflineStyle
+                        ? '${selectedPoints.toInt()} ⚡'
+                        : '+${selectedPoints.round()} ⚡',
+                    style: TextStyle(
+                      color: useOfflineStyle ? Colors.white : accentColor,
+                      fontSize: useOfflineStyle ? 20 : 23,
+                      fontWeight: useOfflineStyle ? FontWeight.bold : null,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment:
+                        useOfflineStyle
+                            ? MainAxisAlignment.spaceEvenly
+                            : MainAxisAlignment.start,
+                    children:
+                        useOfflineStyle
+                            ? [cancelButton, confirmButton]
+                            : [
+                              Expanded(child: cancelButton),
+                              const SizedBox(width: 12),
+                              Expanded(child: confirmButton),
+                            ],
+                  ),
+                ],
               ),
             ),
+          );
+        },
       );
     },
   );

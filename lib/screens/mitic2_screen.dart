@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import 'package:mitic/models/tablero.dart';
 import 'package:mitic/models/torre_campo.dart';
 import 'package:mitic/models/torre_model.dart';
 import 'package:mitic/screens/game_mode_screen.dart';
+import 'package:mitic/services/game_audio_service.dart';
 import 'package:mitic/services/mitic2_data_service.dart';
 import 'package:mitic/widgets/aldeano_tablero.dart';
 import 'package:mitic/widgets/cultivo_tablero.dart';
@@ -28,6 +30,18 @@ import 'package:mitic/widgets/monumento_tablero.dart';
 import 'package:mitic/widgets/torre_tablero.dart';
 import '../widgets/casilla_vacia.dart';
 import '../widgets/casilla_vacia_enemiga.dart';
+
+class _OfflineDisasterResult {
+  final int damage;
+  final int destroyedPieces;
+  final bool monumentDestroyed;
+
+  const _OfflineDisasterResult({
+    this.damage = 0,
+    this.destroyedPieces = 0,
+    this.monumentDestroyed = false,
+  });
+}
 
 class Mitic2Screen extends StatefulWidget {
   final Civilizacion civilizacionSeleccionada;
@@ -512,6 +526,9 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                 return CasillaVaciaw(
                   ladoCelda: ladoCelda,
                   coordenada: coordenada,
+                  isMoveTarget:
+                      (_modoMover && _aldeanoParaMover != null) ||
+                      (_modoMoverGuerrero && _guerreroParaMover != null),
                   onPressed: () {
                     if (juego.turnoActual != 0) return;
                     print(
@@ -1152,8 +1169,10 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                           ? () {
                             if (juego.turnoActual != 0) return;
                             Navigator.pop(context);
-                            _modoMoverGuerrero = true;
-                            _guerreroParaMover = casillaGuerrero;
+                            setState(() {
+                              _modoMoverGuerrero = true;
+                              _guerreroParaMover = casillaGuerrero;
+                            });
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -1957,8 +1976,10 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                       _hayCasillasVacias(jugador)
                           ? () {
                             Navigator.pop(context);
-                            _modoMover = true;
-                            _aldeanoParaMover = casillaAldeano;
+                            setState(() {
+                              _modoMover = true;
+                              _aldeanoParaMover = casillaAldeano;
+                            });
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -2485,10 +2506,12 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     );
   }
 
-  void _mostrarModalReconstruir(CasillaMonumento monumento) {
+  Future<void> _mostrarModalReconstruir(CasillaMonumento monumento) async {
     final jugador = juego.jugadorActual;
+    final pointsAvailable = jugador.puntosAcumulados;
+    const gold = Color(0xFFFFC857);
 
-    if (jugador.puntosAcumulados <= 0) {
+    if (pointsAvailable <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -2500,18 +2523,17 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
       return;
     }
 
-    double valorSlider = 1;
-
-    showDialog(
+    final pointsToSpend = await showDialog<int>(
       context: context,
-      builder: (BuildContext context) {
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        var selectedPoints = 1.0;
         return StatefulBuilder(
           builder: (context, setStateDialog) {
             return Dialog(
               backgroundColor: Colors.transparent,
-              elevation: 0,
               child: Container(
-                width: 400,
+                constraints: const BoxConstraints(maxWidth: 400),
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -2520,7 +2542,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                     colors: [Colors.brown[800]!, Colors.brown[900]!],
                   ),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.amber, width: 3),
+                  border: Border.all(color: gold, width: 3),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.5),
@@ -2532,20 +2554,24 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Título
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Icon(
                           Icons.account_balance,
-                          color: Colors.amber,
+                          color: gold,
                           size: 28,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'RECONSTRUIR',
-                          style: TextStyle(
-                            color: Colors.amber,
+                          _t(
+                            'reconstruir',
+                            widget.selectedLanguage == 'en'
+                                ? 'REBUILD'
+                                : 'RECONSTRUIR',
+                          ),
+                          style: const TextStyle(
+                            color: gold,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 2,
@@ -2553,37 +2579,21 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                         ),
                       ],
                     ),
-
                     const SizedBox(height: 16),
-
-                    // Monumento
                     Container(
                       width: 80,
                       height: 80,
                       decoration: BoxDecoration(
                         color: Colors.brown[300],
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.amber, width: 2),
+                        border: Border.all(color: gold, width: 2),
                         image: DecorationImage(
                           image: AssetImage(monumento.imagenPath),
                           fit: BoxFit.cover,
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      monumento.nombre,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                      ),
-                    ),
-
                     const SizedBox(height: 16),
-
-                    // Vida actual
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -2610,78 +2620,116 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
-                    // Puntos disponibles
                     Text(
-                      '⚡ ${jugador.puntosAcumulados} disponibles',
+                      '⚡ $pointsAvailable ${_t('disponibles', widget.selectedLanguage == 'en' ? 'available' : 'disponibles')}',
                       style: const TextStyle(
-                        color: Colors.amber,
+                        color: gold,
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
-                    // Slider
-                    Slider(
-                      value: valorSlider,
-                      min: 1,
-                      max: jugador.puntosAcumulados.toDouble(),
-                      divisions: jugador.puntosAcumulados,
-                      activeColor: Colors.blue,
-                      onChanged: (value) {
-                        setStateDialog(() {
-                          valorSlider = value;
-                        });
-                      },
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: gold,
+                        inactiveTrackColor: Colors.white24,
+                        thumbColor: gold,
+                        overlayColor: gold.withValues(alpha: 0.18),
+                      ),
+                      child: Slider(
+                        value: selectedPoints,
+                        min: 1,
+                        max: pointsAvailable.toDouble(),
+                        divisions:
+                            pointsAvailable > 1 ? pointsAvailable - 1 : null,
+                        onChanged:
+                            pointsAvailable > 1
+                                ? (value) =>
+                                    setStateDialog(() => selectedPoints = value)
+                                : null,
+                      ),
                     ),
-
                     Text(
-                      '${valorSlider.toInt()} ⚡',
+                      '${selectedPoints.round()} ⚡',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
-                    // Botones
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        ElevatedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey[700],
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.pop(dialogContext),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            label: Text(
+                              _t(
+                                'cancelar',
+                                widget.selectedLanguage == 'en'
+                                    ? 'CANCEL'
+                                    : 'CANCELAR',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white70,
+                              backgroundColor: Colors.brown[800],
+                              side: BorderSide(
+                                color: gold.withValues(alpha: 0.65),
+                              ),
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
                           ),
-                          child: Text(_t('cancelar', 'CANCELAR')),
                         ),
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            setState(() {
-                              monumento.vidaActual += valorSlider.toInt();
-                              jugador.puntosAcumulados -= valorSlider.toInt();
-                            });
-
-                            // ScaffoldMessenger.of(context).showSnackBar(
-                            //   SnackBar(
-                            //     content: Text(
-                            //       '✅ +${_valorSlider.toInt()} ❤️ a ${monumento.nombre}',
-                            //     ),
-                            //     backgroundColor: Colors.green[700],
-                            //   ),
-                            // );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed:
+                                () => Navigator.pop(
+                                  dialogContext,
+                                  selectedPoints.round(),
+                                ),
+                            icon: const Icon(
+                              Icons.construction_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _t(
+                                'reconstruir',
+                                widget.selectedLanguage == 'en'
+                                    ? 'REBUILD'
+                                    : 'RECONSTRUIR',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              foregroundColor: Colors.brown[900],
+                              backgroundColor: gold,
+                              elevation: 4,
+                              shadowColor: gold.withValues(alpha: 0.35),
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
                           ),
-                          child: Text(_t('reconstruir', 'RECONSTRUIR')),
                         ),
                       ],
                     ),
@@ -2693,6 +2741,12 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
         );
       },
     );
+    if (pointsToSpend == null || !mounted) return;
+
+    setState(() {
+      monumento.vidaActual += pointsToSpend;
+      jugador.puntosAcumulados -= pointsToSpend;
+    });
   }
 
   void _invocar(InvocableItem item, Jugador2 jugador) {
@@ -2872,6 +2926,106 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     });
   }
 
+  Widget _buildOfflineDisasterDialog({
+    required String icon,
+    required String title,
+    required String description,
+    required _OfflineDisasterResult result,
+    required String showingZeroDamage,
+    bool isEarthquake = false,
+    String? monumentDestroyedMessage,
+  }) {
+    final damageSummary =
+        result.damage > 0
+            ? isEarthquake
+                ? _t(
+                  'online_earthquake_damage',
+                  widget.selectedLanguage == 'en'
+                      ? 'Damage: {damage}'
+                      : 'Daño: {damage}',
+                ).replaceAll('{damage}', '${result.damage}')
+                : _t(
+                      'online_disaster_damage',
+                      widget.selectedLanguage == 'en'
+                          ? 'Damage: {damage} • Pieces destroyed: {destroyed}'
+                          : 'Daño: {damage} • Piezas destruidas: {destroyed}',
+                    )
+                    .replaceAll('{damage}', '${result.damage}')
+                    .replaceAll('{destroyed}', '${result.destroyedPieces}')
+            : showingZeroDamage;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: Container(
+        width: 280,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.brown[800]!, Colors.brown[900]!],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.amber, width: 3),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(icon, style: const TextStyle(fontSize: 60)),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.amber,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              damageSummary,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (result.monumentDestroyed &&
+                monumentDestroyedMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                monumentDestroyedMessage,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.redAccent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Text(
+              _t(
+                'online_disaster_closing',
+                widget.selectedLanguage == 'en'
+                    ? '⏳ Closing in 4 seconds...'
+                    : '⏳ Cerrando en 4 segundos...',
+              ),
+              style: const TextStyle(color: Colors.white54, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _hayTerremoto(VoidCallback onComplete) {
     if (_contadorTerremoto > 0) {
       // No hay terremoto, continuar directamente
@@ -2881,7 +3035,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
 
     // Hay terremoto, mostrar modal
     print('🌍🌍🌍 ¡TERREMOTO! 🌍🌍🌍');
-    final monumentoDestruido = _aplicarTerremoto();
+    final disasterResult = _aplicarTerremoto();
     // Reiniciar contador para el próximo terremoto
     _contadorTerremoto = Random().nextInt(11) + 5; // 5 a 15
     print('🌍 Próximo terremoto en $_contadorTerremoto turnos');
@@ -2890,10 +3044,10 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        Future.delayed(const Duration(seconds: 2), () {
+        Future.delayed(const Duration(seconds: 4), () {
           if (context.mounted) {
             Navigator.of(context).pop();
-            if (monumentoDestruido) {
+            if (disasterResult.monumentDestroyed) {
               _mostrarModalVictoria(juego.oponente);
               return;
             }
@@ -2903,54 +3057,40 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
           }
         });
 
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            width: 280,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.brown[800]!, Colors.brown[900]!],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.amber, width: 3),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Imagen del terremoto (puedes poner un emoji por ahora)
-                const Text('🌍', style: TextStyle(fontSize: 60)),
-                const SizedBox(height: 12),
-                Text(
-                  _t('desastre_terremoto_titulo', ''),
-                  style: const TextStyle(
-                    color: Colors.amber,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _t('desastre_terremoto_mensaje', ''),
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _t('desastre_terremoto_cerrando', ''),
-                  style: const TextStyle(color: Colors.white54, fontSize: 10),
-                ),
-              ],
-            ),
+        return _buildOfflineDisasterDialog(
+          icon: '🌍',
+          title: _t(
+            'desastre_terremoto_titulo',
+            widget.selectedLanguage == 'en'
+                ? '🌍 EARTHQUAKE 🌍'
+                : '🌍 TERREMOTO 🌍',
+          ),
+          description: _t(
+            'desastre_terremoto_mensaje',
+            widget.selectedLanguage == 'en'
+                ? 'The earth trembles...'
+                : 'La tierra tiembla...',
+          ),
+          result: disasterResult,
+          showingZeroDamage: _t(
+            'online_earthquake_no_buildings',
+            widget.selectedLanguage == 'en'
+                ? 'There were no buildings to affect.'
+                : 'No había edificios afectados.',
+          ),
+          isEarthquake: true,
+          monumentDestroyedMessage: _t(
+            'online_earthquake_monument_destroyed',
+            widget.selectedLanguage == 'en'
+                ? 'The earthquake destroyed the monument!'
+                : '¡El terremoto destruyó el monumento!',
           ),
         );
       },
     );
   }
 
-  bool _aplicarTerremoto() {
+  _OfflineDisasterResult _aplicarTerremoto() {
     // La magnitud del terremoto se calcula solo con torres y hospitales.
     final edificios = _getMinMaxVidaPorTipo(TipoCasilla.torre);
     final hospitales = _getMinMaxVidaPorTipo(TipoCasilla.hospital);
@@ -2965,20 +3105,27 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     if (edificios['max']! > 0) maxGlobal = max(maxGlobal, edificios['max']!);
     if (hospitales['max']! > 0) maxGlobal = max(maxGlobal, hospitales['max']!);
 
-    if (minGlobal == 999999) return false; // No hay edificios
+    if (minGlobal == 999999) return const _OfflineDisasterResult();
 
     // Daño aleatorio entre min y max
     final dano = Random().nextInt(maxGlobal - minGlobal + 1) + minGlobal;
     print('🌍 Daño del terremoto: $dano (entre $minGlobal y $maxGlobal)');
 
     // Aplicar el daño a todas las estructuras, incluido el monumento.
-    _aplicarDanoATodos(TipoCasilla.torre, dano);
-    _aplicarDanoATodos(TipoCasilla.hospital, dano);
-    return _aplicarDanoATodos(TipoCasilla.monumento, dano);
+    final towersResult = _aplicarDanoATodos(TipoCasilla.torre, dano);
+    final hospitalsResult = _aplicarDanoATodos(TipoCasilla.hospital, dano);
+    final monumentResult = _aplicarDanoATodos(TipoCasilla.monumento, dano);
+    return _OfflineDisasterResult(
+      damage: dano,
+      destroyedPieces:
+          towersResult.destroyedPieces + hospitalsResult.destroyedPieces,
+      monumentDestroyed: monumentResult.monumentDestroyed,
+    );
   }
 
-  bool _aplicarDanoATodos(TipoCasilla tipo, int dano) {
+  _OfflineDisasterResult _aplicarDanoATodos(TipoCasilla tipo, int dano) {
     final jugador = juego.jugadorActual;
+    var destroyedPieces = 0;
     var monumentoDestruido = false;
 
     for (int fila = 0; fila < 4; fila++) {
@@ -2992,13 +3139,18 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
 
           // Si murió, eliminar la casilla
           if (_getVidaDeCasilla(casilla) <= 0) {
+            if (tipo != TipoCasilla.monumento) destroyedPieces++;
             jugador.tablero.eliminarCasilla(fila, col);
           }
         }
       }
     }
 
-    return monumentoDestruido;
+    return _OfflineDisasterResult(
+      damage: dano,
+      destroyedPieces: destroyedPieces,
+      monumentDestroyed: monumentoDestruido,
+    );
   }
 
   void _hayPlaga(VoidCallback onComplete) {
@@ -3016,66 +3168,44 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     print('🌾 Próxima plaga en $_contadorPlaga turnos');
 
     // Aplicar daño a los cultivos
-    _aplicarPlaga();
+    final disasterResult = _aplicarPlaga();
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        Future.delayed(const Duration(seconds: 2), () {
+        Future.delayed(const Duration(seconds: 4), () {
           if (context.mounted) {
             Navigator.of(context).pop();
             onComplete();
           }
         });
 
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            width: 280,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.green[900]!, Colors.brown[900]!],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.amber, width: 3),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('🌾', style: TextStyle(fontSize: 60)),
-                const SizedBox(height: 12),
-                Text(
-                  _t('desastre_plaga_titulo', ''),
-                  style: const TextStyle(
-                    color: Colors.amber,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _t('desastre_plaga_mensaje', ''),
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _t('desastre_plaga_cerrando', ''),
-                  style: const TextStyle(color: Colors.white54, fontSize: 10),
-                ),
-              ],
-            ),
+        return _buildOfflineDisasterDialog(
+          icon: '🌾',
+          title: _t(
+            'desastre_plaga_titulo',
+            widget.selectedLanguage == 'en' ? '🌾 PLAGUE 🌾' : '🌾 PLAGA 🌾',
+          ),
+          description: _t(
+            'desastre_plaga_mensaje',
+            widget.selectedLanguage == 'en'
+                ? 'A plague is ravaging the crops.'
+                : 'Una plaga arrasa los cultivos.',
+          ),
+          result: disasterResult,
+          showingZeroDamage: _t(
+            'online_plague_no_crops',
+            widget.selectedLanguage == 'en'
+                ? 'There were no crops to affect.'
+                : 'No había cultivos afectados.',
           ),
         );
       },
     );
   }
 
-  void _aplicarPlaga() {
+  _OfflineDisasterResult _aplicarPlaga() {
     final jugador = juego.jugadorActual;
 
     // Obtener min y max de cultivos
@@ -3083,7 +3213,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
 
     if (cultivos['min'] == 0 && cultivos['max'] == 0) {
       print('🌾 No hay cultivos para dañar');
-      return;
+      return const _OfflineDisasterResult();
     }
 
     // Daño aleatorio entre min y max
@@ -3095,6 +3225,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     );
 
     // Aplicar daño a TODOS los cultivos
+    var destroyedPieces = 0;
     for (int fila = 0; fila < 4; fila++) {
       for (int col = 0; col < 5; col++) {
         final casilla = jugador.tablero.obtenerCasillaPorIndices(fila, col);
@@ -3103,12 +3234,17 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
 
           // Si murió, eliminar la casilla
           if (_getVidaDeCasilla(casilla) <= 0) {
+            destroyedPieces++;
             jugador.tablero.eliminarCasilla(fila, col);
             print('🌾 Un cultivo ha sido destruido');
           }
         }
       }
     }
+    return _OfflineDisasterResult(
+      damage: dano,
+      destroyedPieces: destroyedPieces,
+    );
   }
 
   void _hayEpidemia(VoidCallback onComplete) {
@@ -3126,66 +3262,46 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     print('🦠 Próxima epidemia en $_contadorEpidemia turnos');
 
     // Aplicar daño a guerreros y aldeanos
-    _aplicarEpidemia();
+    final disasterResult = _aplicarEpidemia();
 
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        Future.delayed(const Duration(seconds: 2), () {
+        Future.delayed(const Duration(seconds: 4), () {
           if (context.mounted) {
             Navigator.of(context).pop();
             onComplete();
           }
         });
 
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            width: 280,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Colors.purple[900]!, Colors.brown[900]!],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.amber, width: 3),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('🦠', style: TextStyle(fontSize: 60)),
-                const SizedBox(height: 12),
-                Text(
-                  _t('desastre_epidemia_titulo', ''),
-                  style: const TextStyle(
-                    color: Colors.amber,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _t('desastre_epidemia_mensaje', ''),
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  _t('desastre_epidemia_cerrando', ''),
-                  style: const TextStyle(color: Colors.white54, fontSize: 10),
-                ),
-              ],
-            ),
+        return _buildOfflineDisasterDialog(
+          icon: '🦠',
+          title: _t(
+            'desastre_epidemia_titulo',
+            widget.selectedLanguage == 'en'
+                ? '🦠 EPIDEMIC 🦠'
+                : '🦠 EPIDEMIA 🦠',
+          ),
+          description: _t(
+            'desastre_epidemia_mensaje',
+            widget.selectedLanguage == 'en'
+                ? 'An epidemic is affecting the units.'
+                : 'Una epidemia afecta a las unidades.',
+          ),
+          result: disasterResult,
+          showingZeroDamage: _t(
+            'online_epidemic_no_units',
+            widget.selectedLanguage == 'en'
+                ? 'There were no warriors or villagers to affect.'
+                : 'No había guerreros ni aldeanos afectados.',
           ),
         );
       },
     );
   }
 
-  void _aplicarEpidemia() {
+  _OfflineDisasterResult _aplicarEpidemia() {
     final jugador = juego.jugadorActual;
 
     // Obtener min y max de guerreros
@@ -3208,7 +3324,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
 
     if (mins.isEmpty) {
       print('🦠 No hay unidades (guerreros o aldeanos) para dañar');
-      return;
+      return const _OfflineDisasterResult();
     }
 
     // Mínimo global = el más bajo de los mínimos
@@ -3221,6 +3337,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     print('🦠 Daño de la epidemia: $dano (entre $minGlobal y $maxGlobal)');
 
     // Aplicar daño a TODOS los guerreros y aldeanos
+    var destroyedPieces = 0;
     for (int fila = 0; fila < 4; fila++) {
       for (int col = 0; col < 5; col++) {
         final casilla = jugador.tablero.obtenerCasillaPorIndices(fila, col);
@@ -3230,12 +3347,17 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
 
           // Si murió, eliminar la casilla
           if (_getVidaDeCasilla(casilla) <= 0) {
+            destroyedPieces++;
             jugador.tablero.eliminarCasilla(fila, col);
             print('🦠 Una unidad ha muerto por la epidemia');
           }
         }
       }
     }
+    return _OfflineDisasterResult(
+      damage: dano,
+      destroyedPieces: destroyedPieces,
+    );
   }
 
   Map<String, int> _getMinMaxVidaPorTipo(TipoCasilla tipo) {
@@ -3293,6 +3415,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     int dadoIzq = Random().nextInt(6) + 1;
     int dadoDer = Random().nextInt(6) + 1;
     int suma = dadoIzq + dadoDer;
+    unawaited(GameAudioService.playDiceRoll());
 
     showDialog(
       context: context,
@@ -3376,6 +3499,7 @@ class _Mitic2ScreenState extends State<Mitic2Screen> {
     int dadoIzq = Random().nextInt(6) + 1;
     int dadoDer = Random().nextInt(6) + 1;
     int suma = dadoIzq + dadoDer;
+    unawaited(GameAudioService.playDiceRoll());
 
     showDialog(
       context: context,

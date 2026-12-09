@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:mitic/services/realtime_database_service.dart';
 import 'package:mitic/screens/tutorialScreen.dart';
 
 class LanguageScreen extends StatefulWidget {
@@ -15,6 +18,8 @@ class _LanguageScreenState extends State<LanguageScreen> {
     setState(() {
       _selectedLanguage = language;
     });
+
+    unawaited(RealtimeDatabaseService.logSelectedLanguage(language));
 
     // Navegar al TutorialScreen pasando el idioma seleccionado
     Navigator.pushReplacement(

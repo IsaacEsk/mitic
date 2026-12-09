@@ -1,14 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:mitic/screens/LanguageScreen.dart';
 import 'package:mitic/firebase_options.dart';
+import 'package:mitic/services/realtime_database_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
+  unawaited(_registerVisit());
+}
+
+Future<void> _registerVisit() async {
+  try {
+    await RealtimeDatabaseService.logVisit();
+  } on FirebaseException catch (error, stackTrace) {
+    debugPrint('No se pudo registrar la visita: ${error.message}');
+    debugPrintStack(stackTrace: stackTrace);
+  }
 }
 
 class MyApp extends StatelessWidget {

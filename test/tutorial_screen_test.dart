@@ -22,6 +22,18 @@ void main() {
     await tester.tap(find.text('How to play'));
     await tester.pumpAndSettle();
 
+    expect(
+      find.text(
+        'The board is divided between two players. Each protects their monument and uses the spaces to shape their strategy.',
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text(
+        'Your goal is to destroy the opposing monument while defending your own.',
+      ),
+      findsNothing,
+    );
     expect(find.text('Dice roll'), findsOneWidget);
     expect(
       find.text(
@@ -93,6 +105,10 @@ void main() {
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const ValueKey('tutorial-crop-upgrade-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-crop-piece')));
     await tester.pumpAndSettle();
     expect(find.text('UPGRADE PRODUCTION'), findsOneWidget);
@@ -117,6 +133,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('PASS'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tutorial-crop-piece')));
+    await tester.pumpAndSettle();
+    expect(find.text('UPGRADE PRODUCTION'), findsNothing);
+    expect(find.byKey(const ValueKey('tutorial-pass-turn')), findsOneWidget);
 
     expect(find.textContaining('🌾 3'), findsOneWidget);
     expect(find.byTooltip('Summon crop'), findsNothing);
@@ -147,8 +167,45 @@ void main() {
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 3));
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-opponent-crop-0')),
+      findsOneWidget,
+    );
+    for (final column in [1, 3, 4]) {
+      expect(
+        find.byKey(ValueKey('tutorial-opponent-crop-$column')),
+        findsNothing,
+      );
+    }
+
+    await tester.pump(const Duration(milliseconds: 499));
+    expect(
+      find.byKey(const ValueKey('tutorial-opponent-crop-1')),
+      findsNothing,
+    );
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(
+      find.byKey(const ValueKey('tutorial-opponent-crop-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-opponent-crop-3')),
+      findsNothing,
+    );
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      find.byKey(const ValueKey('tutorial-opponent-crop-3')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-opponent-crop-4')),
+      findsNothing,
+    );
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
 
     expect(find.text('PASS'), findsNothing);
     expect(find.text('4'), findsOneWidget);
@@ -258,7 +315,9 @@ void main() {
       find.byKey(const ValueKey('tutorial-summon-crop-4')),
       findsOneWidget,
     );
-
+    await tester.tap(find.byKey(const ValueKey('tutorial-crop-piece')));
+    await tester.pumpAndSettle();
+    expect(find.text('UPGRADE PRODUCTION'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('tutorial-summon-crop-3')));
     await tester.pumpAndSettle();
     expect(find.text('Mayan Milpa'), findsOneWidget);
@@ -345,6 +404,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-villager-piece')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('tutorial-villager-move-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-villager-piece')));
     await tester.pumpAndSettle();
     expect(find.text('Mayan Villager'), findsOneWidget);
@@ -365,6 +428,10 @@ void main() {
     expect(
       find.byKey(const ValueKey('tutorial-villager-move-target')),
       findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-villager-move-hand')),
+      findsNothing,
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
@@ -654,6 +721,14 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-player-warrior-ready-icon')),
+      findsOneWidget,
+    );
     final warriorPosition = tester.getTopLeft(
       find.byKey(const ValueKey('tutorial-warrior-piece')),
     );
@@ -668,6 +743,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-warrior-move-action')),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
     expect(
       find.text(
         'Select the highlighted square to position Kukulkan in front of an enemy crop.',
@@ -710,6 +789,10 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
     final warriorAttackAnimation = find.byKey(
       const ValueKey('tutorial-warrior-attack-animation'),
     );
@@ -731,7 +814,15 @@ void main() {
       find.byKey(const ValueKey('tutorial-warrior-attack-action')),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
     expect(find.text('Attack damage'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tutorial-player-warrior-ready-icon')),
+      findsNothing,
+    );
     expect(
       find.text(
         "Your warrior's attack points ⚔️ are subtracted from your target's health points. If the target's health is lower than or equal to your warrior's attack, the unit will be destroyed.",
@@ -929,6 +1020,10 @@ void main() {
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
     final warriorBeforeHospitalMove = tester.getTopLeft(
       find.byKey(const ValueKey('tutorial-warrior-piece')),
     );
@@ -1105,7 +1200,9 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('tutorial-warrior-piece')),
-              matching: find.byType(Text),
+              matching: find.byKey(
+                const ValueKey('tutorial-player-warrior-stats'),
+              ),
             ),
           )
           .data,
@@ -1154,7 +1251,9 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('tutorial-warrior-piece')),
-              matching: find.byType(Text),
+              matching: find.byKey(
+                const ValueKey('tutorial-player-warrior-stats'),
+              ),
             ),
           )
           .data,
@@ -1178,6 +1277,10 @@ void main() {
     expect(find.text('Attack the crop'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-player-joan')));
     await tester.pumpAndSettle();
     expect(
@@ -1191,6 +1294,10 @@ void main() {
     expect(find.text('CANCEL'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('tutorial-joan-attack-action')));
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+      findsNothing,
+    );
     expect(
       tester
           .widget<GuerreroTablero>(
@@ -1210,6 +1317,10 @@ void main() {
     expect(find.text('Kukulkan can still attack'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-warrior-piece')));
     await tester.pumpAndSettle();
     expect(
@@ -1220,6 +1331,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-warrior-attack-action')),
     );
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
     final damagedOpponentWarrior = tester.widget<GuerreroTablero>(
       find.byKey(const ValueKey('tutorial-opponent-warrior')),
     );
@@ -1243,9 +1358,20 @@ void main() {
     expect(find.text('Move your warriors'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-kukulkan-defensive-move-hand')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-defensive-move-hand')),
+      findsOneWidget,
+    );
 
     final hospitalBoardPosition = tester.getTopLeft(
       find.byKey(const ValueKey('tutorial-player-hospital')),
+    );
+    final kukulkanBeforeMove = tester.getTopLeft(
+      find.byKey(const ValueKey('tutorial-warrior-piece')),
     );
     await tester.tap(find.byKey(const ValueKey('tutorial-warrior-piece')));
     await tester.pumpAndSettle();
@@ -1257,12 +1383,28 @@ void main() {
       find.byKey(const ValueKey('tutorial-kukulkan-defensive-move-action')),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-kukulkan-defensive-move-hand')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-defensive-move-hand')),
+      findsOneWidget,
+    );
     expect(find.text('Choose a square'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('tutorial-warrior-move-target')),
       findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('tutorial-warrior-piece'))),
+      kukulkanBeforeMove,
     );
     await tester.tap(
       find.byKey(const ValueKey('tutorial-warrior-move-target')),
@@ -1295,8 +1437,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Choose a square'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-defensive-move-hand')),
+      findsNothing,
+    );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('tutorial-player-joan'))),
+      joanBeforeMove,
+    );
     await tester.tap(
       find.byKey(const ValueKey('tutorial-warrior-move-target')),
     );
@@ -1320,7 +1470,9 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('tutorial-warrior-piece')),
-              matching: find.byType(Text),
+              matching: find.byKey(
+                const ValueKey('tutorial-player-warrior-stats'),
+              ),
             ),
           )
           .data!
@@ -1483,6 +1635,7 @@ void main() {
       find.byKey(const ValueKey('tutorial-player-joan')),
     );
     expect(healingJoan.guerrero.resplandor, isTrue);
+    expect(healingJoan.colorResplandor, Colors.green);
     expect(
       healingJoan.guerrero.vidaActual,
       (joanHealthBeforeNewTurn + 2).clamp(
@@ -1507,7 +1660,9 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('tutorial-warrior-piece')),
-              matching: find.byType(Text),
+              matching: find.byKey(
+                const ValueKey('tutorial-player-warrior-stats'),
+              ),
             ),
           )
           .data!
@@ -1531,6 +1686,10 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-warrior-piece')));
     await tester.pumpAndSettle();
     expect(
@@ -1541,6 +1700,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-kukulkan-defensive-move-action')),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
     expect(find.text('Place Kukulkan in front of the enemy'), findsOneWidget);
     expect(
       find.text(
@@ -1577,6 +1740,10 @@ void main() {
     expect(find.text('Tap Kukulkan and attack the enemy.'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-warrior-piece')));
     await tester.pumpAndSettle();
     expect(
@@ -1592,6 +1759,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-kukulkan-enemy-attack-action')),
     );
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
     final attackerDuringAnimation = tester.widget<AnimatedContainer>(
       find.byKey(const ValueKey('tutorial-warrior-attack-animation')),
     );
@@ -1628,6 +1799,10 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-player-joan')));
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsOneWidget);
@@ -1640,6 +1815,10 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('tutorial-joan-attack-action')));
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+      findsNothing,
+    );
     final joanAttacking = tester.widget<GuerreroTablero>(
       find.byKey(const ValueKey('tutorial-player-joan')),
     );
@@ -1773,6 +1952,14 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-3')),
+      findsOneWidget,
+    );
 
     for (final column in [1, 3]) {
       final warriorFinder = find.byKey(
@@ -1789,6 +1976,15 @@ void main() {
         find.byKey(ValueKey('tutorial-terracotta-attack-action-$column')),
       );
       await tester.pump();
+      expect(
+        find.byKey(ValueKey('tutorial-terracotta-attack-hand-$column')),
+        findsNothing,
+      );
+      final otherColumn = column == 1 ? 3 : 1;
+      expect(
+        find.byKey(ValueKey('tutorial-terracotta-attack-hand-$otherColumn')),
+        column == 1 ? findsOneWidget : findsNothing,
+      );
 
       final attackingWarrior = tester.widget<GuerreroTablero>(warriorFinder);
       expect(attackingWarrior.guerrero.animar, isTrue);
@@ -2068,6 +2264,10 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
     await tester.tap(
       find.byKey(const ValueKey('tutorial-epidemic-kukulkan-warrior')),
     );
@@ -2081,6 +2281,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-epidemic-kukulkan-attack-action')),
     );
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsNothing,
+    );
     expect(
       tester
           .widget<AnimatedContainer>(
@@ -2121,6 +2325,18 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-3')),
+      findsOneWidget,
+    );
 
     final monumentHealthBeforeAttacks =
         tester
@@ -2161,6 +2377,25 @@ void main() {
       expect(attackAction, findsOneWidget);
       await tester.tap(attackAction);
       await tester.pump();
+      if (warriorId == 'joan') {
+        expect(
+          find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+          findsNothing,
+        );
+      } else {
+        final terracottaColumn = warriorId == 'terracotta-1' ? 1 : 3;
+        expect(
+          find.byKey(
+            ValueKey('tutorial-terracotta-attack-hand-$terracottaColumn'),
+          ),
+          findsNothing,
+        );
+        final otherColumn = terracottaColumn == 1 ? 3 : 1;
+        expect(
+          find.byKey(ValueKey('tutorial-terracotta-attack-hand-$otherColumn')),
+          terracottaColumn == 1 ? findsOneWidget : findsNothing,
+        );
+      }
       final glowingMonument = tester.widget<MonumentoTablero>(
         find.byKey(const ValueKey('tutorial-opponent-monument')),
       );
@@ -2285,7 +2520,6 @@ void main() {
       findsOneWidget,
     );
     await tester.pump(const Duration(seconds: 3));
-    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(
       tester
@@ -2337,6 +2571,10 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-3')),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey('tutorial-terracotta-warrior-1')),
@@ -2359,6 +2597,10 @@ void main() {
       find.byKey(const ValueKey('tutorial-plague-terracotta-attack-action')),
     );
     await tester.pump();
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-3')),
+      findsNothing,
+    );
 
     final plagueAttackingWarrior = tester.widget<GuerreroTablero>(
       find.byKey(const ValueKey('tutorial-terracotta-warrior-3')),
@@ -2402,6 +2644,10 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-upgrade-hand')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tutorial-player-joan')));
     await tester.pumpAndSettle();
     expect(
@@ -2432,6 +2678,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
+      find.byKey(const ValueKey('tutorial-joan-upgrade-hand')),
+      findsNothing,
+    );
+    expect(
       tester
           .widget<GuerreroTablero>(
             find.byKey(const ValueKey('tutorial-player-joan')),
@@ -2454,6 +2704,18 @@ void main() {
     );
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-terracotta-attack-hand-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+      findsOneWidget,
+    );
     var finalMonumentHealth = 48;
     final finalMonumentAttacks = <String, (Finder, int)>{
       'kukulkan': (
@@ -2476,6 +2738,22 @@ void main() {
       expect(attackAction, findsOneWidget);
       await tester.tap(attackAction);
       await tester.pump();
+      if (warriorId == 'kukulkan') {
+        expect(
+          find.byKey(const ValueKey('tutorial-warrior-tap-hand')),
+          findsNothing,
+        );
+      } else if (warriorId == 'terracotta-1') {
+        expect(
+          find.byKey(const ValueKey('tutorial-terracotta-attack-hand-1')),
+          findsNothing,
+        );
+      } else {
+        expect(
+          find.byKey(const ValueKey('tutorial-joan-attack-hand')),
+          findsNothing,
+        );
+      }
       if (warriorId == 'kukulkan') {
         final attackingWarrior = tester.widget<AnimatedContainer>(
           find.byKey(const ValueKey('tutorial-warrior-attack-animation')),

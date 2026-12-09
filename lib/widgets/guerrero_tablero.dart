@@ -5,12 +5,14 @@ class GuerreroTablero extends StatelessWidget {
   final double ladoCelda;
   final GuerreroCampo guerrero;
   final VoidCallback onTap;
+  final Color colorResplandor;
 
   const GuerreroTablero({
     super.key,
     required this.ladoCelda,
     required this.guerrero,
     required this.onTap,
+    this.colorResplandor = Colors.red,
   });
 
   @override
@@ -28,7 +30,7 @@ class GuerreroTablero extends StatelessWidget {
               guerrero.resplandor
                   ? [
                     BoxShadow(
-                      color: Colors.red.withValues(alpha: 0.8),
+                      color: colorResplandor.withValues(alpha: 0.8),
                       blurRadius: 15,
                       spreadRadius: 5,
                     ),

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mitic/screens/game_mode_screen.dart';
 import 'package:mitic/screens/tutorial_board_screen.dart';
+import 'package:mitic/services/realtime_database_service.dart';
 import 'package:mitic/services/translationService.dart';
 
 class TutorialScreen extends StatefulWidget {
@@ -34,6 +37,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
   }
 
   void _skipTutorial() {
+    unawaited(RealtimeDatabaseService.logTutorialChoice('skip'));
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
@@ -46,6 +50,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
   }
 
   void _openHowToPlay() {
+    unawaited(RealtimeDatabaseService.logTutorialChoice('how_to_play'));
     Navigator.push(
       context,
       MaterialPageRoute(

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mitic/screens/online_rooms_screen.dart';
 import 'package:mitic/screens/selectCivScreen.dart';
+import 'package:mitic/services/realtime_database_service.dart';
 
 class GameModeScreen extends StatelessWidget {
   final String selectedLanguage;
@@ -55,6 +58,9 @@ class GameModeScreen extends StatelessWidget {
                             : 'Juega una partida local contra la máquina',
                     color: Colors.amber,
                     onPressed: () {
+                      unawaited(
+                        RealtimeDatabaseService.logGameModeChoice('computer'),
+                      );
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
@@ -83,6 +89,9 @@ class GameModeScreen extends StatelessWidget {
                             : 'Juega con otra persona',
                     color: Colors.lightBlueAccent,
                     onPressed: () {
+                      unawaited(
+                        RealtimeDatabaseService.logGameModeChoice('online'),
+                      );
                       Navigator.push(
                         context,
                         MaterialPageRoute(

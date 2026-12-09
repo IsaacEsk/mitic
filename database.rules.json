@@ -6,6 +6,38 @@
       "$roomId": {
         ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid) || (data.exists() && (data.child('hostUid').val() == auth.uid || data.child('guestUid').val() == auth.uid || (data.child('status').val() == 'waiting' && !data.child('guestUid').exists() && newData.child('guestUid').val() == auth.uid && newData.child('hostUid').val() == data.child('hostUid').val()))))"
       }
+    },
+    "logs": {
+      "visitas": {
+        "$visitId": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.hasChildren(['timestamp', 'platform', 'locale'])",
+          "timestamp": {
+            ".validate": "newData.isNumber()"
+          },
+          "platform": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "locale": {
+            ".validate": "newData.isString() && newData.val().length <= 35"
+          },
+          "selectedLanguage": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.isString() && (newData.val() == 'es' || newData.val() == 'en' || newData.val() == 'fr')"
+          },
+          "tutorialChoice": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.isString() && (newData.val() == 'skip' || newData.val() == 'how_to_play')"
+          },
+          "gameModeChoice": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.isString() && (newData.val() == 'computer' || newData.val() == 'online')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }

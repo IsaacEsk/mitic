@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mitic/models/aldeano_model.dart';
 import 'package:mitic/models/civilizacion_model.dart';
 import 'package:mitic/models/cultivo_model.dart';
@@ -57,6 +60,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   static const _finalOpponentDieTwo = 6;
   static const _opponentCropCount = 4;
   static const _opponentCropProductionUpgrade = 4;
+  static const _opponentCropAppearanceDelay = Duration(milliseconds: 500);
   static const _earthquakeMonumentHealth = 76;
   static const _finalJoanAttackUpgradeMinimum = 11;
   static const _opponentUpgradeDelay = Duration(milliseconds: 600);
@@ -91,6 +95,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   bool _joanHasAttacked = false;
   bool _kukulkanAttackEnabled = false;
   bool _defensiveMovesEnabled = false;
+  bool _kukulkanDefensiveMoveHintEnabled = false;
+  bool _joanDefensiveMoveHintEnabled = false;
   bool _kukulkanDefensivelyMoved = false;
   bool _kukulkanEnemyMoveEnabled = false;
   bool _kukulkanEnemyPositioned = false;
@@ -101,12 +107,14 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   bool _terracottaAttackEnabled = false;
   bool _terracottaTurnSequenceCompleted = false;
   final Set<int> _terracottaAttackedColumns = {};
+  final Set<int> _terracottaTapHintColumns = {};
   bool _epidemicKukulkanSummoningEnabled = false;
   bool _epidemicKukulkanSummoned = false;
   bool _epidemicKukulkanCropAttackEnabled = false;
   bool _plagueTerracottaAttackEnabled = false;
   bool _plagueTerracottaAttackCompleted = false;
   bool _finalJoanAttackUpgradeEnabled = false;
+  bool _joanTapHintEnabled = false;
   bool _finalJoanMonumentAttackEnabled = false;
   bool _finalMonumentDestroyed = false;
   final Set<String> _finalMonumentAttackedWarriors = {};
@@ -118,6 +126,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   String? _defensiveMoveTargetWarrior;
   bool _defensiveWarriorMoveAnimating = false;
   bool _playerWarriorHealing = false;
+  bool _playerJoanHealing = false;
   bool _playerWarriorDestroyed = false;
   bool _playerVillagerTargetGlowing = false;
   bool _playerVillagerDestroyed = false;
@@ -126,6 +135,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   bool _opponentCropHarvestAnimating = false;
   bool _villagerHammerAnimating = false;
   bool _cropHarvestInProgress = false;
+  bool _cropUpgradeTargetEnabled = false;
   int? _playerMonumentHealth;
   int? _playerWarriorHealth;
   bool _playerWarriorTargetGlowing = false;
@@ -139,8 +149,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   bool _villagerMoveTargetEnabled = false;
   bool _villagerMoved = false;
   bool _villagerInstructionsShown = false;
+  bool _villagerMoveHintEnabled = false;
   bool _warriorSummoningEnabled = false;
   bool _warriorSummoned = false;
+  bool _warriorTapHintEnabled = false;
   bool _warriorMoveTargetEnabled = false;
   bool _warriorDefenseMoveEnabled = false;
   int _warriorMoveCount = 0;
@@ -148,6 +160,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   bool _warriorHasAttacked = false;
   bool _towerDefenseTurnCompleted = false;
   final Set<int> _remainingOpponentCropColumns = {0, 1, 3, 4};
+  final Set<int> _visibleOpponentCropColumns = {};
   final Set<int> _glowingOpponentCropColumns = {};
   final Set<int> _glowingPlayerCropColumns = {};
 
@@ -200,7 +213,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       throw StateError('Faltan datos del tablero del tutorial.');
     }
 
-    return _TutorialBoardData(
+    final boardData = _TutorialBoardData(
       translations: translations,
       opponentCivilization: opponentCivilization,
       playerCivilization: playerCivilization,
@@ -214,6 +227,45 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       opponentTower: opponentTower,
       playerHospital: playerHospital,
     );
+
+    await _loadImages(boardData);
+    return boardData;
+  }
+
+  Future<void> _loadImages(_TutorialBoardData data) async {
+    final paths = <String>{
+      data.opponentCivilization.muralla.imagen,
+      data.playerCivilization.muralla.imagen,
+      data.opponentCrop.imagen,
+      data.playerCrop.imagen,
+      data.playerVillager.imagen,
+      data.playerWarrior.imagen,
+      data.opponentWarrior.imagen,
+      data.joanWarrior.imagen,
+      data.terracottaWarrior.imagen,
+      data.opponentTower.imagen,
+      data.playerHospital.imagen,
+    };
+
+    final diceRolls = <String>{
+      '${_tutorialDieOne}x$_tutorialDieTwo',
+      '${_opponentDieOne}x$_opponentDieTwo',
+      '${_terracottaOpponentDieOne}x$_terracottaOpponentDieTwo',
+      '${_terracottaPlayerDieOne}x$_terracottaPlayerDieTwo',
+      '${_monumentOpponentDieOne}x$_monumentOpponentDieTwo',
+      '${_monumentPlayerDieOne}x$_monumentPlayerDieTwo',
+      '${_nextOpponentDieOne}x$_nextOpponentDieTwo',
+      '${_towerOpponentDieOne}x$_towerOpponentDieTwo',
+      '${_nextPlayerDieOne}x$_nextPlayerDieTwo',
+      '${_playerTurnDieOne}x$_playerTurnDieTwo',
+    };
+    paths.addAll(diceRolls.map((roll) => 'assets/images/dados/$roll.png'));
+
+    for (final path in paths) {
+      unawaited(precacheImage(AssetImage(path), context));
+    }
+
+    await Future.wait(paths.map((path) => rootBundle.load(path)));
   }
 
   Future<void> _showCropUpgradeInstructions(_TutorialBoardData data) async {
@@ -236,6 +288,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
             onPressed: () => Navigator.pop(dialogContext),
           ),
     );
+    if (!mounted) return;
+    setState(() => _cropUpgradeTargetEnabled = true);
   }
 
   String _text(_TutorialBoardData data, String key, String spanishFallback) =>
@@ -303,30 +357,6 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           child: Column(
             children: [
-              Text(
-                _text(
-                  data,
-                  'tutorial_board_intro',
-                  'El tablero se divide entre dos jugadores. Cada uno protege su monumento y ocupa las casillas para crear su estrategia.',
-                ),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _text(
-                  data,
-                  'tutorial_board_goal',
-                  'Tu objetivo es destruir el monumento rival mientras defiendes el tuyo.',
-                ),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: _gold,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -535,9 +565,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                       ? row == 0 && column == 0
                       : _kukulkanDefensivelyMoved
                       ? row == 1 && column == 4
-                      : _defensiveMoveTargetWarrior != 'kukulkan' &&
-                          row == 0 &&
-                          column == 0)
+                      : row == 0 && column == 0)
                   : ((_warriorMoveCount == 0 && row == 2 && column == 2) ||
                       (_warriorMoveCount == 1 && row == 2 && column == 1) ||
                       (_warriorMoveCount >= 2 && row == 0 && column == 0)));
@@ -561,7 +589,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
             );
           }
           if (isTop && isMonumentRow && _opponentTurnComplete) {
-            if (!_remainingOpponentCropColumns.contains(column)) {
+            if (!_remainingOpponentCropColumns.contains(column) ||
+                !_visibleOpponentCropColumns.contains(column)) {
               return _buildEmptyCell(cellSide);
             }
             return _buildCropCell(
@@ -607,6 +636,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
               cellSide,
               data,
               interactive: !_villagerMoved && !_villagerMoveTargetEnabled,
+              showMoveHint: _villagerMoveHintEnabled,
             );
           }
           if (!isTop && row == 0 && column == 4) {
@@ -639,6 +669,12 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
               key:
                   _epidemicKukulkanSummoned
                       ? const ValueKey('tutorial-epidemic-kukulkan-warrior')
+                      : null,
+              showTapHint:
+                  _warriorTapHintEnabled || _kukulkanDefensiveMoveHintEnabled,
+              tapHintKey:
+                  _kukulkanDefensiveMoveHintEnabled
+                      ? const ValueKey('tutorial-kukulkan-defensive-move-hand')
                       : null,
               interactive:
                   _finalJoanMonumentAttackEnabled
@@ -677,14 +713,13 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
               row == 2 &&
               _playerJoan != null &&
               (_defensiveMovesEnabled
-                  ? (_joanDefensivelyMoved
-                      ? column == 4
-                      : column == 3 && _defensiveMoveTargetWarrior != 'joan')
+                  ? (_joanDefensivelyMoved ? column == 4 : column == 3)
                   : column == 3)) {
-            return GuerreroTablero(
+            final joanCell = GuerreroTablero(
               key: const ValueKey('tutorial-player-joan'),
               ladoCelda: cellSide,
               guerrero: _playerJoan!,
+              colorResplandor: _playerJoanHealing ? Colors.green : Colors.red,
               onTap:
                   _finalJoanAttackUpgradeEnabled
                       ? () => _showFinalJoanUpgradeOptionsDialog(data)
@@ -714,6 +749,53 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                       ? () {}
                       : () => _showJoanAttackDialog(data),
             );
+            if (!_joanTapHintEnabled && !_joanDefensiveMoveHintEnabled) {
+              return joanCell;
+            }
+            final joanHintKey =
+                _joanDefensiveMoveHintEnabled
+                    ? const ValueKey('tutorial-joan-defensive-move-hand')
+                    : _finalJoanAttackUpgradeEnabled
+                    ? const ValueKey('tutorial-joan-upgrade-hand')
+                    : const ValueKey('tutorial-joan-attack-hand');
+            return Stack(
+              children: [
+                joanCell,
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: _gold, width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _gold.withValues(alpha: 0.65),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.8),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _gold, width: 1.5),
+                          ),
+                          child: Icon(
+                            Icons.touch_app,
+                            key: joanHintKey,
+                            color: Colors.white,
+                            size: cellSide * 0.34,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
           }
           if (!isTop &&
               row == 2 &&
@@ -722,7 +804,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                   _playerTerracottaWarriors.containsKey(column))) {
             final warrior = _playerTerracottaWarriors[column];
             if (warrior != null) {
-              return GuerreroTablero(
+              final warriorCell = GuerreroTablero(
                 key: ValueKey('tutorial-terracotta-warrior-$column'),
                 ladoCelda: cellSide,
                 guerrero: warrior,
@@ -752,6 +834,49 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                             !_terracottaAttackedColumns.contains(column)
                         ? () => _showTerracottaAttackDialog(data, column)
                         : () {},
+              );
+              if (!_terracottaTapHintColumns.contains(column)) {
+                return warriorCell;
+              }
+              return Stack(
+                children: [
+                  warriorCell,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _gold, width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _gold.withValues(alpha: 0.65),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.8),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: _gold, width: 1.5),
+                            ),
+                            child: Icon(
+                              Icons.touch_app,
+                              key: ValueKey(
+                                'tutorial-terracotta-attack-hand-$column',
+                              ),
+                              color: Colors.white,
+                              size: cellSide * 0.34,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               );
             }
             return _buildTerracottaSummonCell(cellSide, data, column);
@@ -810,6 +935,11 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                 productionKey: ValueKey('tutorial-player-crop-health-$column'),
                 column: column,
                 glowing: _glowingPlayerCropColumns.contains(column),
+                showTapHint: column == 1 && _cropUpgradeTargetEnabled,
+                tapEnabled:
+                    !_additionalCropSummoningEnabled &&
+                    (column != 1 ||
+                        (!_passButtonUnlocked && !_opponentTurnInProgress)),
               );
             }
             final canSummon =
@@ -1051,10 +1181,16 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     _TutorialBoardData data, {
     Key? key,
     required bool interactive,
+    bool showTapHint = false,
+    Key? tapHintKey,
     VoidCallback? onTapOverride,
   }) {
     final warrior =
         _epidemicKukulkanWarrior?.guerreroBase ?? data.playerWarrior;
+    final warriorHasAttacked =
+        _epidemicKukulkanSummoned
+            ? (_epidemicKukulkanWarrior?.yaAtacoEsteTurno ?? true)
+            : _warriorHasAttacked;
     final statHeight = cellSide * 0.25;
     return InkWell(
       key: key,
@@ -1145,6 +1281,52 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                       ),
                     ),
                   ),
+                  if (!warriorHasAttacked)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        key: const ValueKey(
+                          'tutorial-player-warrior-ready-icon',
+                        ),
+                        padding: const EdgeInsets.all(4),
+                        child: const Text('⚔️', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                  if (showTapHint)
+                    IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _gold, width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _gold.withValues(alpha: 0.65),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.8),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: _gold, width: 1.5),
+                            ),
+                            child: Icon(
+                              Icons.touch_app,
+                              key:
+                                  tapHintKey ??
+                                  const ValueKey('tutorial-warrior-tap-hand'),
+                              color: Colors.white,
+                              size: cellSide * 0.34,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -1216,12 +1398,15 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
             onPressed: () => Navigator.pop(dialogContext),
           ),
     );
+    if (!mounted) return;
+    setState(() => _warriorTapHintEnabled = true);
   }
 
   Widget _buildVillagerCell(
     double cellSide,
     _TutorialBoardData data, {
     required bool interactive,
+    bool showMoveHint = false,
   }) {
     final villager = data.playerVillager;
     final statHeight = cellSide * 0.25;
@@ -1300,6 +1485,38 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                     ),
                   ),
                 ),
+                if (showMoveHint)
+                  IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: _gold, width: 3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _gold.withValues(alpha: 0.65),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.8),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _gold, width: 1.5),
+                          ),
+                          child: Icon(
+                            Icons.touch_app,
+                            key: const ValueKey('tutorial-villager-move-hand'),
+                            color: Colors.white,
+                            size: cellSide * 0.34,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1367,6 +1584,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     int? productionOverride,
     int? column,
     int? glowColumn,
+    bool showTapHint = false,
+    bool tapEnabled = true,
   }) {
     final imageSize = cellSide * 0.9;
     final imageMargin = (cellSide - imageSize) / 2;
@@ -1384,7 +1603,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       key: key ?? const ValueKey('tutorial-crop-piece'),
       behavior: HitTestBehavior.opaque,
       onTap:
-          !interactive || _cropUpgradeInProgress || _cropHarvestInProgress
+          !interactive ||
+                  !tapEnabled ||
+                  _cropUpgradeInProgress ||
+                  _cropHarvestInProgress
               ? null
               : () => _showCropOptionsDialog(crop, data, column ?? 1),
       child: SizedBox(
@@ -1463,6 +1685,46 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                 ),
               ),
             ),
+            if (showTapHint)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 350),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: _gold, width: 3),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: 0.55),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (showTapHint)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.8),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _gold, width: 1.5),
+                      ),
+                      child: Icon(
+                        Icons.touch_app,
+                        key: const ValueKey('tutorial-crop-upgrade-hand'),
+                        color: Colors.white,
+                        size: cellSide * 0.34,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -1476,7 +1738,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
   ) async {
     if (_playerCropProduction.isEmpty ||
         _playerPoints <= 0 ||
-        _cropUpgradeInProgress) {
+        _cropUpgradeInProgress ||
+        _passButtonUnlocked ||
+        _opponentTurnInProgress ||
+        _additionalCropSummoningEnabled) {
       return;
     }
     final selectedUpgrade = await showDialog<String>(
@@ -1811,6 +2076,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     if (pointsToSpend == null || !mounted) return;
     setState(() {
       _cropUpgradeInProgress = true;
+      _cropUpgradeTargetEnabled = false;
       _playerPoints -= pointsToSpend;
       if (production) {
         _playerCropProduction.update(
@@ -1897,8 +2163,13 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       _opponentTurnComplete = true;
     });
 
-    await Future<void>.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
+    for (final column in [0, 1, 3, 4]) {
+      if (!mounted) return;
+      setState(() => _visibleOpponentCropColumns.add(column));
+      if (column != 4) {
+        await Future<void>.delayed(_opponentCropAppearanceDelay);
+      }
+    }
 
     await _showDiceRollDialog(
       data,
@@ -2056,7 +2327,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
           ),
     );
     if (!mounted) return;
-    setState(() => _plagueTerracottaAttackEnabled = true);
+    setState(() {
+      _plagueTerracottaAttackEnabled = true;
+      _terracottaTapHintColumns.add(3);
+    });
   }
 
   Future<void> _showTutorialPlague(_TutorialBoardData data) async {
@@ -2408,7 +2682,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     if (!mounted) return;
     await _showKukulkanFinishEnemyInstructions(data);
     if (!mounted) return;
-    setState(() => _kukulkanEnemyMoveEnabled = true);
+    setState(() {
+      _kukulkanEnemyMoveEnabled = true;
+      _warriorTapHintEnabled = true;
+    });
   }
 
   Future<void> _showKukulkanFinishEnemyInstructions(
@@ -2473,6 +2750,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     setState(() {
       _opponentPoints -= data.opponentCrop.costoInvocacion;
       _remainingOpponentCropColumns.add(column);
+      _visibleOpponentCropColumns.add(column);
       _opponentCropProduction[column] = data.opponentCrop.puntosPorTurno;
     });
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -2655,11 +2933,16 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
         hospital.poderCuracionActual *
         (data.playerCivilization.id == 'maya' ? 2 : 1);
     final kukulkanHealth = _playerWarriorHealth ?? data.playerWarrior.vida;
+    final epidemicKukulkanCoordinate = _epidemicKukulkanWarrior?.coordenada;
+    final kukulkanInHospitalRange =
+        epidemicKukulkanCoordinate == null
+            ? hospitalRow == (_kukulkanDefensivelyMoved ? 1 : 0) ||
+                hospitalColumn == (_kukulkanDefensivelyMoved ? 4 : 0)
+            : hospital.coordenada[0] == epidemicKukulkanCoordinate[0] ||
+                hospital.coordenada.substring(1) ==
+                    epidemicKukulkanCoordinate.substring(1);
     final healsKukulkan =
-        _warriorSummoned &&
-        kukulkanHealth > 0 &&
-        (hospitalRow == (_kukulkanDefensivelyMoved ? 1 : 0) ||
-            hospitalColumn == (_kukulkanDefensivelyMoved ? 4 : 0));
+        _warriorSummoned && kukulkanHealth > 0 && kukulkanInHospitalRange;
     final joan = _playerJoan;
     final healsJoan =
         joan != null &&
@@ -2677,6 +2960,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
                 .clamp(0, data.playerWarrior.vida);
       }
       if (healsJoan) {
+        _playerJoanHealing = true;
         joan.resplandor = true;
         joan.vidaActual = (joan.vidaActual + healingPower).clamp(
           0,
@@ -2690,6 +2974,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       hospital.animar = false;
       _playerWarriorHealing = false;
       _playerWarriorTargetGlowing = false;
+      _playerJoanHealing = false;
       joan?.resplandor = false;
     });
   }
@@ -2890,6 +3175,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
             onPressed: () => Navigator.pop(dialogContext),
           ),
     );
+    if (!mounted) return;
+    setState(() => _joanTapHintEnabled = true);
   }
 
   Future<void> _showJoanAttackDialog(_TutorialBoardData data) async {
@@ -2983,7 +3270,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
             ),
           ),
     );
-    if (action == true && mounted) await _attackWithJoan(data);
+    if (action == true && mounted) {
+      setState(() => _joanTapHintEnabled = false);
+      await _attackWithJoan(data);
+    }
   }
 
   Future<void> _attackWithJoan(_TutorialBoardData data) async {
@@ -3024,7 +3314,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     }
     await _showKukulkanAttackReminder(data);
     if (!mounted) return;
-    setState(() => _kukulkanAttackEnabled = true);
+    setState(() {
+      _kukulkanAttackEnabled = true;
+      _warriorTapHintEnabled = true;
+    });
   }
 
   Future<void> _showKukulkanAttackReminder(_TutorialBoardData data) async {
@@ -3078,6 +3371,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     if (!mounted) return;
     setState(() {
       _defensiveMovesEnabled = true;
+      _kukulkanDefensiveMoveHintEnabled = true;
+      _joanDefensiveMoveHintEnabled = true;
       _passButtonUnlocked = false;
     });
   }
@@ -3113,7 +3408,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     if (_opponentWarrior == null) {
       await _showJoanEnemyAttackInstructions(data);
       if (!mounted) return;
-      setState(() => _joanEnemyAttackEnabled = true);
+      setState(() {
+        _joanEnemyAttackEnabled = true;
+        _joanTapHintEnabled = true;
+      });
     }
   }
 
@@ -3365,11 +3663,20 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     );
     if (selected != true || !mounted) return;
     if (attackingEnemy) {
+      setState(() => _warriorTapHintEnabled = false);
       await _attackEnemyWithKukulkan(data);
       return;
     }
 
-    setState(() => _defensiveMoveTargetWarrior = warriorId);
+    setState(() {
+      if (warriorId == 'kukulkan') {
+        _warriorTapHintEnabled = false;
+        _kukulkanDefensiveMoveHintEnabled = false;
+      } else {
+        _joanDefensiveMoveHintEnabled = false;
+      }
+      _defensiveMoveTargetWarrior = warriorId;
+    });
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -3422,7 +3729,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     if (movingToEnemy) {
       await _showKukulkanEnemyAttackInstructions(data);
       if (!mounted) return;
-      setState(() => _kukulkanEnemyAttackEnabled = true);
+      setState(() {
+        _kukulkanEnemyAttackEnabled = true;
+        _warriorTapHintEnabled = true;
+      });
       return;
     }
     if (!_joanDefensivelyMoved || !_kukulkanDefensivelyMoved) return;
@@ -4033,7 +4343,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     });
     await _showEpidemicKukulkanAttackInstructions(data);
     if (!mounted) return;
-    setState(() => _epidemicKukulkanCropAttackEnabled = true);
+    setState(() {
+      _epidemicKukulkanCropAttackEnabled = true;
+      _warriorTapHintEnabled = true;
+    });
   }
 
   Future<void> _showEpidemicKukulkanAttackInstructions(
@@ -4193,6 +4506,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       warrior.animar = true;
       warrior.yaAtacoEsteTurno = true;
       _glowingOpponentCropColumns.add(0);
+      _warriorTapHintEnabled = false;
     });
     await Future<void>.delayed(const Duration(milliseconds: 200));
     if (!mounted) return;
@@ -4209,7 +4523,11 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
 
     await _showEnemyMonumentAttackInstructions(data);
     if (!mounted) return;
-    setState(() => _monumentAttacksEnabled = true);
+    setState(() {
+      _monumentAttacksEnabled = true;
+      _joanTapHintEnabled = true;
+      _terracottaTapHintColumns.addAll(_playerTerracottaWarriors.keys);
+    });
   }
 
   Future<void> _showEnemyMonumentAttackInstructions(
@@ -4284,7 +4602,15 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       warrior.animar = true;
       warrior.resplandor = true;
       warrior.yaAtacoEsteTurno = true;
-      if (warriorId == 'joan') _joanHasAttacked = true;
+      if (warriorId == 'joan') {
+        _joanHasAttacked = true;
+        _joanTapHintEnabled = false;
+      }
+      if (warriorId == 'terracotta-1') {
+        _terracottaTapHintColumns.remove(1);
+      } else if (warriorId == 'terracotta-3') {
+        _terracottaTapHintColumns.remove(3);
+      }
       _opponentMonumentTargetGlowing = true;
       _opponentMonumentHealth =
           (_opponentMonumentHealth ?? data.opponentCivilization.muralla.vida) -
@@ -4468,7 +4794,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     if (allTerracottaWarriorsSummoned) {
       await _showTerracottaAttackInstructions(data);
       if (!mounted) return;
-      setState(() => _terracottaAttackEnabled = true);
+      setState(() {
+        _terracottaAttackEnabled = true;
+        _terracottaTapHintColumns.addAll(_playerTerracottaWarriors.keys);
+      });
     }
   }
 
@@ -4709,6 +5038,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       warrior.animar = true;
       warrior.yaAtacoEsteTurno = true;
       _glowingOpponentCropColumns.add(3);
+      _terracottaTapHintColumns.remove(3);
     });
     await Future<void>.delayed(const Duration(milliseconds: 200));
     if (!mounted) return;
@@ -4746,7 +5076,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
           ),
     );
     if (!mounted) return;
-    setState(() => _finalJoanAttackUpgradeEnabled = true);
+    setState(() {
+      _finalJoanAttackUpgradeEnabled = true;
+      _joanTapHintEnabled = true;
+    });
   }
 
   Future<void> _showFinalJoanUpgradeOptionsDialog(
@@ -4960,10 +5293,21 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       joan.ataqueActual += pointsToSpend;
       _playerPoints -= pointsToSpend;
       _finalJoanAttackUpgradeEnabled = false;
+      _joanTapHintEnabled = false;
     });
     await _showFinalJoanMonumentAttackInstructions(data);
     if (!mounted) return;
-    setState(() => _finalJoanMonumentAttackEnabled = true);
+    setState(() {
+      _finalJoanMonumentAttackEnabled = true;
+      _warriorTapHintEnabled =
+          _epidemicKukulkanWarrior?.yaAtacoEsteTurno == false;
+      _joanTapHintEnabled = _playerJoan?.yaAtacoEsteTurno == false;
+      for (final entry in _playerTerracottaWarriors.entries) {
+        if (!entry.value.yaAtacoEsteTurno) {
+          _terracottaTapHintColumns.add(entry.key);
+        }
+      }
+    });
   }
 
   Future<void> _showFinalJoanMonumentAttackInstructions(
@@ -5038,6 +5382,13 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       warrior.animar = true;
       warrior.resplandor = true;
       warrior.yaAtacoEsteTurno = true;
+      if (warriorId == 'kukulkan') _warriorTapHintEnabled = false;
+      if (warriorId == 'joan') _joanTapHintEnabled = false;
+      if (warriorId == 'terracotta-1') {
+        _terracottaTapHintColumns.remove(1);
+      } else if (warriorId == 'terracotta-3') {
+        _terracottaTapHintColumns.remove(3);
+      }
       _opponentMonumentTargetGlowing = true;
       _opponentMonumentHealth = (monumentHealth - warrior.ataqueActual).clamp(
         0,
@@ -5136,6 +5487,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       warrior.animar = true;
       warrior.yaAtacoEsteTurno = true;
       _glowingOpponentCropColumns.add(column);
+      _terracottaTapHintColumns.remove(column);
     });
     await Future<void>.delayed(const Duration(milliseconds: 200));
     if (!mounted) return;
@@ -5331,6 +5683,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     setState(() {
       _warriorDefenseMoveEnabled = true;
       _warriorHasAttacked = false;
+      _warriorTapHintEnabled = true;
       _passButtonUnlocked = false;
     });
   }
@@ -5425,6 +5778,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
             onPressed: () => Navigator.pop(dialogContext),
           ),
     );
+    if (!mounted) return;
+    setState(() => _warriorTapHintEnabled = true);
   }
 
   Future<void> _showWarriorOptionsDialog(_TutorialBoardData data) async {
@@ -5541,6 +5896,7 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
 
     if (!mounted) return;
     if (action == 'attack') {
+      setState(() => _warriorTapHintEnabled = false);
       if (_finalPlayerTurnActive) {
         await _attackWithKukulkan(data);
       } else {
@@ -5549,7 +5905,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
       return;
     }
     if (action != 'move' || !canMoveWarrior) return;
-    setState(() => _warriorMoveTargetEnabled = true);
+    setState(() {
+      _warriorTapHintEnabled = false;
+      _warriorMoveTargetEnabled = true;
+    });
     final movingForHospital =
         _warriorDefenseMoveEnabled && _warriorMoveCount == 1;
     await showDialog<void>(
@@ -6209,6 +6568,8 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     );
     if (!mounted) return;
     await _showVillagerMoveInstructions(data);
+    if (!mounted) return;
+    setState(() => _villagerMoveHintEnabled = true);
   }
 
   Future<void> _showVillagerMoveInstructions(_TutorialBoardData data) async {
@@ -6324,7 +6685,10 @@ class _TutorialBoardScreenState extends State<TutorialBoardScreen> {
     );
 
     if (shouldMove != true || !mounted) return;
-    setState(() => _villagerMoveTargetEnabled = true);
+    setState(() {
+      _villagerMoveHintEnabled = false;
+      _villagerMoveTargetEnabled = true;
+    });
     await showDialog<void>(
       context: context,
       barrierDismissible: false,

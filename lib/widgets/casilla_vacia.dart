@@ -4,16 +4,47 @@ class CasillaVaciaw extends StatelessWidget {
   final double ladoCelda;
   final String coordenada; // Nuestro secreto
   final VoidCallback onPressed;
+  final bool isMoveTarget;
 
   const CasillaVaciaw({
     super.key,
     required this.ladoCelda,
     required this.coordenada,
     required this.onPressed,
+    this.isMoveTarget = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (isMoveTarget) {
+      const gold = Color(0xFFFFC857);
+      return SizedBox(
+        width: ladoCelda,
+        height: ladoCelda,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: Padding(
+            padding: EdgeInsets.all(ladoCelda * 0.05),
+            child: Container(
+              width: ladoCelda,
+              height: ladoCelda,
+              decoration: BoxDecoration(
+                color: gold.withValues(alpha: 0.16),
+                border: Border.all(color: gold, width: 2),
+                borderRadius: BorderRadius.circular(ladoCelda * 0.05),
+              ),
+              child: Icon(
+                Icons.arrow_downward_rounded,
+                color: gold,
+                size: ladoCelda * 0.32,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final double tamanoBoton = ladoCelda * 0.9; // 90% como te gustó
     final double radioBorde = ladoCelda * 0.05; // Radio proporcional
 

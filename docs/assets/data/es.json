@@ -90,8 +90,6 @@
   "tutorial_boton_comenzar": "Comenzar",
   "tutorial_boton_como_jugar": "Cómo jugar",
   "tutorial_board_title": "Cómo jugar",
-  "tutorial_board_intro": "El tablero se divide entre dos jugadores. Cada uno protege su monumento y ocupa las casillas para crear su estrategia.",
-  "tutorial_board_goal": "Tu objetivo es destruir el monumento rival mientras defiendes el tuyo.",
   "tutorial_dice_title": "Tirada de dados",
   "tutorial_dice_explanation": "Al inicio de cada turno, cada jugador suma a sus puntos de invocación el resultado de los dados. Usa esos puntos para invocar o mejorar elementos.",
   "tutorial_dice_result": "1 + 3 = 4 puntos",

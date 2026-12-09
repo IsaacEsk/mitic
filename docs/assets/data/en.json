@@ -90,8 +90,6 @@
   "tutorial_boton_comenzar": "Start",
   "tutorial_boton_como_jugar": "How to play",
   "tutorial_board_title": "How to play",
-  "tutorial_board_intro": "The board is divided between two players. Each protects their monument and uses the spaces to shape their strategy.",
-  "tutorial_board_goal": "Your goal is to destroy the opposing monument while defending your own.",
   "tutorial_dice_title": "Dice roll",
   "tutorial_dice_explanation": "At the start of each turn, each player adds the dice total to their invocation points. Use those points to summon or upgrade elements.",
   "tutorial_dice_result": "1 + 3 = 4 points",
